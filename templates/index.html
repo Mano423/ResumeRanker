@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume Matcher - Upload</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎯 Resume Matcher</h1>
+            <p>Upload resumes and job descriptions to find the best candidates using AI</p>
+        </header>
+
+        <main>
+            <!-- Flash messages -->
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                    <div class="alert alert-error">
+                        {% for message in messages %}
+                            <p>{{ message }}</p>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <form action="{{ url_for('process_resumes') }}" method="post" enctype="multipart/form-data" class="upload-form">
+                <div class="form-section">
+                    <h2>📄 Upload Resumes</h2>
+                    <div class="file-input-wrapper">
+                        <label for="resumes" class="file-label">
+                            <span class="file-icon">📁</span>
+                            <span class="file-text">Choose Resume Files (PDF/Word)</span>
+                            <input type="file" id="resumes" name="resumes" multiple accept=".pdf,.doc,.docx" required>
+                        </label>
+                        <p class="help-text">Select multiple resume files (PDF or Word documents)</p>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h2>📋 Upload Job Description</h2>
+                    <div class="file-input-wrapper">
+                        <label for="job_description" class="file-label">
+                            <span class="file-icon">📋</span>
+                            <span class="file-text">Choose Job Description (PDF/Word)</span>
+                            <input type="file" id="job_description" name="job_description" accept=".pdf,.doc,.docx" required>
+                        </label>
+                        <p class="help-text">Upload one job description file (PDF or Word document)</p>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h2>🏢 Select Company</h2>
+                    <div class="select-wrapper">
+                        <select id="company" name="company" required>
+                            <option value="">Choose a company...</option>
+                            {% for company in companies %}
+                                <option value="{{ company }}">{{ company }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="company-info">
+                        <h3>Company-specific Requirements:</h3>
+                        <ul id="company-requirements">
+                            <li><strong>TCS:</strong> Requires 10th & 12th marks</li>
+                            <li><strong>Zoho:</strong> Requires project details</li>
+                            <li><strong>Infosys/Accenture:</strong> Minimum similarity threshold of 0.7</li>
+                            <li><strong>Others:</strong> Standard evaluation criteria</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <button type="submit" class="submit-btn">
+                        <span class="btn-icon">🚀</span>
+                        <span class="btn-text">Process Resumes</span>
+                    </button>
+                </div>
+            </form>
+        </main>
+
+        <footer>
+            <p>AI-powered resume matching using NLP and Machine Learning</p>
+        </footer>
+    </div>
+
+    <script>
+        // Show selected files
+        document.getElementById('resumes').addEventListener('change', function(e) {
+            const fileCount = e.target.files.length;
+            const label = e.target.parentElement.querySelector('.file-text');
+            if (fileCount > 0) {
+                label.textContent = `${fileCount} resume file(s) selected`;
+                label.parentElement.classList.add('files-selected');
+            } else {
+                label.textContent = 'Choose Resume Files (PDF/Word)';
+                label.parentElement.classList.remove('files-selected');
+            }
+        });
+
+        document.getElementById('job_description').addEventListener('change', function(e) {
+            const fileName = e.target.files[0]?.name;
+            const label = e.target.parentElement.querySelector('.file-text');
+            if (fileName) {
+                label.textContent = `Selected: ${fileName}`;
+                label.parentElement.classList.add('files-selected');
+            } else {
+                label.textContent = 'Choose Job Description (PDF/Word)';
+                label.parentElement.classList.remove('files-selected');
+            }
+        });
+
+        // Form validation
+        document.querySelector('.upload-form').addEventListener('submit', function(e) {
+            const resumes = document.getElementById('resumes').files;
+            const jobDesc = document.getElementById('job_description').files;
+            const company = document.getElementById('company').value;
+
+            if (resumes.length === 0) {
+                e.preventDefault();
+                alert('Please select at least one resume file.');
+                return;
+            }
+
+            if (jobDesc.length === 0) {
+                e.preventDefault();
+                alert('Please select a job description file.');
+                return;
+            }
+
+            if (!company) {
+                e.preventDefault();
+                alert('Please select a company.');
+                return;
+            }
+
+            // Show loading state
+            const submitBtn = document.querySelector('.submit-btn');
+            submitBtn.innerHTML = '<span class="btn-icon">⏳</span><span class="btn-text">Processing...</span>';
+            submitBtn.disabled = true;
+        });
+    </script>
+</body>
+</html>

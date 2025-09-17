@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume Matcher - Results</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 Resume Matching Results</h1>
+            <p>Results for <strong>{{ company }}</strong> - Processed {{ results|length }} resume(s)</p>
+        </header>
+
+        <nav class="nav-section">
+            <a href="{{ url_for('index') }}" class="nav-btn">
+                <span class="btn-icon">⬅️</span>
+                <span class="btn-text">Upload New Files</span>
+            </a>
+            <a href="{{ url_for('download_csv') }}" class="nav-btn download-btn">
+                <span class="btn-icon">💾</span>
+                <span class="btn-text">Download CSV</span>
+            </a>
+        </nav>
+
+        <main>
+            {% if results %}
+                <div class="results-summary">
+                    <div class="summary-card">
+                        <h3>📈 Summary</h3>
+                        <div class="summary-stats">
+                            <div class="stat">
+                                <span class="stat-number">{{ results|length }}</span>
+                                <span class="stat-label">Total Candidates</span>
+                            </div>
+                            <div class="stat">
+                                <span class="stat-number">{{ results|selectattr('selection_status', 'equalto', 'Selected')|list|length }}</span>
+                                <span class="stat-label">Selected</span>
+                            </div>
+                            <div class="stat">
+                                <span class="stat-number">{{ results|selectattr('selection_status', 'equalto', 'Rejected')|list|length }}</span>
+                                <span class="stat-label">Rejected</span>
+                            </div>
+                            <div class="stat">
+                                <span class="stat-number">{{ "%.1f"|format(results|map(attribute='match_score')|list|sum / results|length) }}%</span>
+                                <span class="stat-label">Avg Score</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-section">
+                    <h2>🏆 Candidate Rankings</h2>
+                    <div class="table-wrapper">
+                        <table class="results-table">
+                            <thead>
+                                <tr>
+                                    <th class="rank-col">Rank</th>
+                                    <th class="name-col">Candidate Name</th>
+                                    <th class="skills-col">Skills</th>
+                                    <th class="education-col">Education</th>
+                                    <th class="experience-col">Experience</th>
+                                    <th class="score-col">Match Score</th>
+                                    <th class="status-col">Selection Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for result in results %}
+                                <tr class="result-row {{ 'selected' if result.selection_status == 'Selected' else 'rejected' }}">
+                                    <td class="rank-cell">
+                                        <div class="rank-badge">{{ result.rank }}</div>
+                                    </td>
+                                    <td class="name-cell">
+                                        <div class="candidate-info">
+                                            <strong>{{ result.candidate_name }}</strong>
+                                        </div>
+                                    </td>
+                                    <td class="skills-cell">
+                                        <div class="skills-list">
+                                            {{ result.skills }}
+                                        </div>
+                                    </td>
+                                    <td class="education-cell">
+                                        {{ result.education }}
+                                    </td>
+                                    <td class="experience-cell">
+                                        {{ result.experience }}
+                                    </td>
+                                    <td class="score-cell">
+                                        <div class="score-container">
+                                            <div class="score-bar">
+                                                <div class="score-fill" style="width: {{ result.match_score }}%"></div>
+                                            </div>
+                                            <span class="score-text">{{ result.match_score }}%</span>
+                                        </div>
+                                    </td>
+                                    <td class="status-cell">
+                                        <span class="status-badge {{ result.selection_status.lower() }}">
+                                            {{ result.selection_status }}
+                                        </span>
+                                        {% if result.rule_message and result.selection_status == 'Rejected' %}
+                                        <div class="rule-message" title="{{ result.rule_message }}">
+                                            ⚠️
+                                        </div>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="insights-section">
+                    <h2>💡 Key Insights</h2>
+                    <div class="insights-grid">
+                        <div class="insight-card">
+                            <h3>🎯 Top Performer</h3>
+                            <p><strong>{{ results[0].candidate_name }}</strong> with {{ results[0].match_score }}% match</p>
+                        </div>
+                        <div class="insight-card">
+                            <h3>⭐ Selection Rate</h3>
+                            <p>{{ "%.0f"|format((results|selectattr('selection_status', 'equalto', 'Selected')|list|length / results|length) * 100) }}% of candidates passed initial screening</p>
+                        </div>
+                        <div class="insight-card">
+                            <h3>📋 Company Requirements</h3>
+                            <p>{{ company }} specific criteria applied to all candidates</p>
+                        </div>
+                    </div>
+                </div>
+
+            {% else %}
+                <div class="no-results">
+                    <div class="no-results-icon">📭</div>
+                    <h2>No Results Found</h2>
+                    <p>No resumes were processed successfully. Please check your files and try again.</p>
+                    <a href="{{ url_for('index') }}" class="nav-btn">
+                        <span class="btn-icon">🔄</span>
+                        <span class="btn-text">Try Again</span>
+                    </a>
+                </div>
+            {% endif %}
+        </main>
+
+        <footer>
+            <p>Results generated using AI-powered resume matching • Scores based on TF-IDF and cosine similarity</p>
+        </footer>
+    </div>
+
+    <script>
+        // Add tooltips for rejected candidates
+        document.querySelectorAll('.rule-message').forEach(element => {
+            element.addEventListener('click', function(e) {
+                e.stopPropagation();
+                const message = this.getAttribute('title');
+                alert(`Rejection Reason:\n${message}`);
+            });
+        });
+
+        // Highlight top performers
+        document.querySelectorAll('.result-row').forEach((row, index) => {
+            if (index < 3) {
+                row.classList.add(`top-${index + 1}`);
+            }
+        });
+
+        // CSV download confirmation
+        document.querySelector('.download-btn')?.addEventListener('click', function(e) {
+            if (!confirm('Download results as CSV file?')) {
+                e.preventDefault();
+            }
+        });
+    </script>
+</body>
+</html>
